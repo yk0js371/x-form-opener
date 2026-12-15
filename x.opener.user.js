@@ -7,8 +7,8 @@
 // @match        https://mobile.x.com/*
 // @match        https://twitter.com/*
 // @match        https://docs.google.com/forms/*
-// @updateURL    https://あなたのGitHubユーザー名.github.io/リポジトリ名/x_opener.user.js
-// @downloadURL  https://あなたのGitHubユーザー名.github.io/リポジトリ名/x_opener.user.js
+// @updateURL    https://yk0js371.github.io/x-form-opener/x_opener.user.js
+// @downloadURL  https://yk0js371.github.io/x-form-opener/x_opener.user.js
 // ==/UserScript==
 
 (function() {
