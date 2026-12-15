@@ -5,70 +5,210 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>X 自動フォームオープナー 導入ガイド</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f3f4f6; color: #1f2937; margin: 0; padding: 20px; line-height: 1.6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      margin: 0;
+      padding: 16px;
+      line-height: 1.65;
     }
     .container {
-      max-width: 600px; margin: 0 auto; background: #fff;
-      padding: 28px 22px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+      max-width: 600px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 26px 20px;
+      border-radius: 18px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
     }
-    h1 { font-size: 22px; margin-top: 0; color: #111827; }
-    h2 { font-size: 17px; border-left: 4px solid #1d9bf0; padding-left: 10px; margin-top: 28px; }
+    h1 {
+      font-size: 21px;
+      margin: 0 0 8px;
+      color: #0f172a;
+    }
+    .lead {
+      font-size: 14px;
+      color: #475569;
+      margin: 0 0 20px;
+    }
     .install-box {
-      background: #eff6ff; border: 1px solid #bfdbfe;
-      border-radius: 12px; padding: 18px; text-align: center; margin: 20px 0;
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 24px;
     }
     .btn {
-      display: inline-block; background: #1d9bf0; color: #fff;
-      text-decoration: none; font-weight: bold; font-size: 16px;
-      padding: 14px 28px; border-radius: 999px; box-shadow: 0 4px 10px rgba(29,155,240,0.3);
+      display: inline-block;
+      background: #1d9bf0;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(29, 155, 240, 0.3);
     }
     .btn:active { transform: scale(0.98); }
-    .note { font-size: 12px; color: #6b7280; margin-top: 8px; }
-    ol { padding-left: 20px; }
-    li { margin-bottom: 10px; }
-    .tip { background: #fef3c7; padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 16px; }
+    .iphone-alert {
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+      text-align: left;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 28px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .step-badge {
+      background: #1d9bf0;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .step-title {
+      font-size: 17px;
+      font-weight: bold;
+      color: #0f172a;
+      margin: 0;
+    }
+    .device-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .device-label {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: bold;
+      background: #0f172a;
+      color: #fff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .device-label.pc { background: #475569; }
+    ol {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+    li { margin-bottom: 8px; }
+    li:last-child { margin-bottom: 0; }
+    .highlight {
+      background: #fef08a;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .pill {
+      display: inline-block;
+      background: #1e293b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .tip {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #713f12;
+      margin-top: 22px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>X 自動フォームオープナー</h1>
-    <p>指定した時刻にXの最新ポストからGoogleフォームを自動で開き、1問目の選択肢を自動選択するツールです。</p>
+    <p class="lead">指定した時刻にXの最新ポストからGoogleフォームを最速で開き、1問目の選択肢を自動選択するツールです。</p>
 
     <div class="install-box">
       <a href="./x_opener.user.js" class="btn">スクリプトをインストール / 更新</a>
-      <p class="note">※先に下の「事前準備」の拡張アプリを入れてから押してください</p>
+      <div class="iphone-alert">
+        <strong>📱 iPhoneの方へ：</strong><br>
+        ボタンを押すと英語のプログラム文字が並んだ画面が開きますが、<strong>エラーではありません（正常な動作です）</strong>。その画面を開いたまま下の「STEP 2」へ進んでください。
+      </div>
     </div>
 
-    <h2>1. 事前準備（初回のみ）</h2>
-    <p><strong>iPhone（Safari）の場合：</strong></p>
-    <ol>
-      <li>App Storeで無料アプリ <strong>「Userscripts」</strong> をインストールします。</li>
-      <li>iPhoneの「設定」＞「アプリ」＞「Safari」＞「機能拡張」＞「Userscripts」を開き、<strong>オン</strong>にします。</li>
-      <li>同じ画面のアクセス許可で「すべてのWebサイト」を<strong>許可</strong>にします。</li>
-    </ol>
-    <p><strong>PC（Chrome / Edge）の場合：</strong></p>
-    <ol>
-      <li>Chromeウェブストアで拡張機能 <strong>「Tampermonkey」</strong> を追加します。</li>
-    </ol>
+    <div class="step-header">
+      <span class="step-badge">STEP 1</span>
+      <h2 class="step-title">事前準備（初回のみ）</h2>
+    </div>
 
-    <h2>2. スクリプトの導入</h2>
-    <ol>
-      <li>上の青い<strong>「スクリプトをインストール / 更新」</strong>ボタンを押します。</li>
-      <li>Safari上部に「Userscriptsで開く」等の通知（またはコード画面のインストールボタン）が出たらタップして保存します。</li>
-    </ol>
+    <div class="device-card">
+      <span class="device-label">iPhone（Safari）</span>
+      <ol>
+        <li>App Storeで無料アプリ <strong>「Userscripts」</strong> をインストールします。</li>
+        <li>iPhoneの「設定」＞「アプリ」＞「Safari」＞「機能拡張」＞「Userscripts」を開き、スイッチを<strong>オン</strong>にします。</li>
+        <li>同じ画面のアクセス許可で「すべてのWebサイト」を<strong>許可</strong>にします。</li>
+      </ol>
+    </div>
 
-    <h2>3. 使い方（IDと時間の指定）</h2>
+    <div class="device-card">
+      <span class="device-label pc">PC（Chrome / Edge）</span>
+      <ol>
+        <li>Chromeウェブストアで拡張機能 <strong>「Tampermonkey」</strong> を追加します。</li>
+      </ol>
+    </div>
+
+    <div class="step-header">
+      <span class="step-badge">STEP 2</span>
+      <h2 class="step-title">スクリプトのインストール</h2>
+    </div>
+
+    <div class="device-card">
+      <span class="device-label">iPhone（Safari）の手順</span>
+      <ol>
+        <li>上の青い<strong>「スクリプトをインストール / 更新」</strong>ボタンを押します。</li>
+        <li>英語のプログラム文字が並んだ画面が開いたら、<span class="highlight">その画面を閉じずに</span>Safariのアドレスバー左側にある拡張機能アイコン（パズルピースや四角に線のマーク）をタップします。</li>
+        <li>メニューから <strong>「Userscripts」</strong> を選びます。</li>
+        <li>画面上部に表示される <strong>「Userscript Detected（Tap to install）」</strong> をタップし、<strong>「Install」</strong> を押せば導入完了です。</li>
+      </ol>
+    </div>
+
+    <div class="device-card">
+      <span class="device-label pc">PC（Chrome / Edge）の手順</span>
+      <ol>
+        <li>上の青い<strong>「スクリプトをインストール / 更新」</strong>ボタンを押します。</li>
+        <li>自動でTampermonkeyの画面が開くので、<strong>「インストール」</strong>を押せば完了です。</li>
+      </ol>
+    </div>
+
+    <div class="step-header">
+      <span class="step-badge">STEP 3</span>
+      <h2 class="step-title">IDと時間の指定（使い方）</h2>
+    </div>
+
     <ol>
-      <li>Safari（またはChrome）で <strong>x.com</strong> を開きます。</li>
-      <li>画面右上に表示される <strong>「⚙️ Bot未設定」</strong> ボタンをタップします。</li>
+      <li>ブラウザで <strong>x.com</strong> を開きます（すでに開いている場合は再読み込みします）。</li>
+      <li>画面右上に表示される <span class="pill">⚙️ Bot未設定</span> をタップします。</li>
       <li>狙うアカウントの<strong>ID（@なし）</strong>と<strong>開始時刻（24時間表記）</strong>を入力し、「保存して反映」を押します。</li>
-      <li>フォーム側の1問目も自動選択したい場合は、テスト用のGoogleフォームを開き、右上の <strong>「⚙️ 選択未設定」</strong> から選択したい文字（例：サークル名）を保存します。</li>
+      <li>フォームの1問目も自動選択したい場合は、テスト用Googleフォームを開いて右上の <span class="pill">⚙️ 選択未設定</span> から自動選択したい文字（例：サークル名）を保存します。</li>
     </ol>
 
     <div class="tip">
-      <strong>本番前のコツ：</strong> iPhoneの「低電力モード」をオフにし、他のタブを閉じて対象アカウントの画面を表示したまま待機してください。
+      <strong>💡 更新方法＆本番前のコツ：</strong><br>
+      ・ツールがアップデートされたときは、再度上の青いボタンを押して「Install（上書き）」するだけで設定を保ったまま最新版になります。<br>
+      ・本番前はiPhoneの「低電力モード」をオフにし、他のタブを閉じて対象アカウントの画面を表示したまま待機してください。
     </div>
   </div>
 </body>
