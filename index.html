@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X 自動フォームオープナー 導入ガイド</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f3f4f6; color: #1f2937; margin: 0; padding: 20px; line-height: 1.6;
+    }
+    .container {
+      max-width: 600px; margin: 0 auto; background: #fff;
+      padding: 28px 22px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 22px; margin-top: 0; color: #111827; }
+    h2 { font-size: 17px; border-left: 4px solid #1d9bf0; padding-left: 10px; margin-top: 28px; }
+    .install-box {
+      background: #eff6ff; border: 1px solid #bfdbfe;
+      border-radius: 12px; padding: 18px; text-align: center; margin: 20px 0;
+    }
+    .btn {
+      display: inline-block; background: #1d9bf0; color: #fff;
+      text-decoration: none; font-weight: bold; font-size: 16px;
+      padding: 14px 28px; border-radius: 999px; box-shadow: 0 4px 10px rgba(29,155,240,0.3);
+    }
+    .btn:active { transform: scale(0.98); }
+    .note { font-size: 12px; color: #6b7280; margin-top: 8px; }
+    ol { padding-left: 20px; }
+    li { margin-bottom: 10px; }
+    .tip { background: #fef3c7; padding: 12px; border-radius: 8px; font-size: 13px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>X 自動フォームオープナー</h1>
+    <p>指定した時刻にXの最新ポストからGoogleフォームを自動で開き、1問目の選択肢を自動選択するツールです。</p>
+
+    <div class="install-box">
+      <a href="./x_opener.user.js" class="btn">スクリプトをインストール / 更新</a>
+      <p class="note">※先に下の「事前準備」の拡張アプリを入れてから押してください</p>
+    </div>
+
+    <h2>1. 事前準備（初回のみ）</h2>
+    <p><strong>iPhone（Safari）の場合：</strong></p>
+    <ol>
+      <li>App Storeで無料アプリ <strong>「Userscripts」</strong> をインストールします。</li>
+      <li>iPhoneの「設定」＞「アプリ」＞「Safari」＞「機能拡張」＞「Userscripts」を開き、<strong>オン</strong>にします。</li>
+      <li>同じ画面のアクセス許可で「すべてのWebサイト」を<strong>許可</strong>にします。</li>
+    </ol>
+    <p><strong>PC（Chrome / Edge）の場合：</strong></p>
+    <ol>
+      <li>Chromeウェブストアで拡張機能 <strong>「Tampermonkey」</strong> を追加します。</li>
+    </ol>
+
+    <h2>2. スクリプトの導入</h2>
+    <ol>
+      <li>上の青い<strong>「スクリプトをインストール / 更新」</strong>ボタンを押します。</li>
+      <li>Safari上部に「Userscriptsで開く」等の通知（またはコード画面のインストールボタン）が出たらタップして保存します。</li>
+    </ol>
+
+    <h2>3. 使い方（IDと時間の指定）</h2>
+    <ol>
+      <li>Safari（またはChrome）で <strong>x.com</strong> を開きます。</li>
+      <li>画面右上に表示される <strong>「⚙️ Bot未設定」</strong> ボタンをタップします。</li>
+      <li>狙うアカウントの<strong>ID（@なし）</strong>と<strong>開始時刻（24時間表記）</strong>を入力し、「保存して反映」を押します。</li>
+      <li>フォーム側の1問目も自動選択したい場合は、テスト用のGoogleフォームを開き、右上の <strong>「⚙️ 選択未設定」</strong> から選択したい文字（例：サークル名）を保存します。</li>
+    </ol>
+
+    <div class="tip">
+      <strong>本番前のコツ：</strong> iPhoneの「低電力モード」をオフにし、他のタブを閉じて対象アカウントの画面を表示したまま待機してください。
+    </div>
+  </div>
+</body>
+</html>
