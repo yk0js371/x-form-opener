@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         X Form Opener & Auto Select (UI内蔵版)
 // @namespace    https://github.com/
-// @version      1.0.0
-// @description  指定時刻にXの最新ポストからフォームを開き、指定項目を自動選択する
+// @version      1.0.1
+// @description  指定時刻にXの最新ポストからフォームを開き、指定項目を自動選択する（非表示設定対応）
 // @match        https://x.com/*
 // @match        https://mobile.x.com/*
 // @match        https://twitter.com/*
@@ -18,16 +18,38 @@
     const isX = host === 'x.com' || host === 'mobile.x.com' || host === 'twitter.com';
     const isForm = host === 'docs.google.com';
 
+    const escapeAttr = (str) => String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const loadJson = (key, fallback) => {
+        try {
+            return { ...fallback, ...JSON.parse(localStorage.getItem(key) || '{}') };
+        } catch (e) {
+            return { ...fallback };
+        }
+    };
+
     // 共通スタイル注入
     const style = document.createElement('style');
     style.textContent = `
         #xbot-badge {
             position: fixed; top: 12px; right: 12px; z-index: 999998;
-            color: #fff; padding: 7px 12px; border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 6px;
+            color: #fff; padding: 6px 8px 6px 12px; border-radius: 999px;
             font-size: 12px; font-weight: bold; font-family: -apple-system, sans-serif;
             box-shadow: 0 2px 10px rgba(0,0,0,0.35); cursor: pointer;
             user-select: none; -webkit-tap-highlight-color: transparent;
         }
+        #xbot-badge .xbot-close {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 18px; height: 18px; border-radius: 50%;
+            background: rgba(255,255,255,0.22); color: #fff;
+            font-size: 12px; line-height: 1; margin-left: 2px;
+        }
+        #xbot-badge .xbot-close:active { background: rgba(255,255,255,0.4); }
         #xbot-modal-bg {
             position: fixed; inset: 0; z-index: 999999;
             background: rgba(0,0,0,0.6); display: flex;
@@ -46,7 +68,8 @@
         }
         .xbot-time-row { display: flex; gap: 8px; align-items: center; }
         .xbot-time-row input { text-align: center; }
-        .xbot-toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; font-weight: bold; }
+        .xbot-toggle { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; font-weight: bold; }
+        .xbot-hint { font-size: 11.5px; color: #64748b; margin: 6px 0 0; line-height: 1.45; }
         .xbot-btns { display: flex; gap: 8px; margin-top: 18px; }
         .xbot-btns button {
             flex: 1; padding: 11px; border: none; border-radius: 10px;
@@ -57,17 +80,62 @@
     `;
     (document.head || document.documentElement).appendChild(style);
 
-    function createBadge(text, bg = "rgba(0, 0, 0, 0.85)", onClick) {
+    let badgeDismissed = false;
+
+    function createBadge(text, bg = "rgba(0, 0, 0, 0.85)", onOpenSettings) {
+        if (badgeDismissed) return null;
         let badge = document.getElementById("xbot-badge");
         if (!badge) {
             badge = document.createElement("div");
             badge.id = "xbot-badge";
+
+            const labelEl = document.createElement("span");
+            labelEl.className = "xbot-label";
+
+            const closeEl = document.createElement("span");
+            closeEl.className = "xbot-close";
+            closeEl.textContent = "×";
+            closeEl.title = "一時的に非表示";
+            closeEl.addEventListener("click", (e) => {
+                e.stopPropagation();
+                badgeDismissed = true;
+                badge.remove();
+            });
+
+            badge.appendChild(labelEl);
+            badge.appendChild(closeEl);
             (document.body || document.documentElement).appendChild(badge);
         }
         badge.style.background = bg;
-        badge.textContent = text;
-        if (onClick) badge.onclick = onClick;
+        badge.querySelector(".xbot-label").textContent = text;
+        if (onOpenSettings) badge.onclick = onOpenSettings;
         return badge;
+    }
+
+    // バッジ非表示中でも「画面右上隅を3回素早くタップ」で設定パネルを呼び出す
+    function setupCornerTrigger(onTrigger) {
+        let tapCount = 0;
+        let firstTapTime = 0;
+        window.addEventListener("pointerup", (e) => {
+            if (document.getElementById("xbot-modal-bg")) return;
+            const inTopRight = e.clientX >= window.innerWidth - 90 && e.clientY <= 90;
+            if (!inTopRight) {
+                tapCount = 0;
+                return;
+            }
+            const now = Date.now();
+            if (tapCount === 0 || now - firstTapTime > 1000) {
+                tapCount = 1;
+                firstTapTime = now;
+            } else {
+                tapCount++;
+                if (tapCount >= 3) {
+                    tapCount = 0;
+                    badgeDismissed = false;
+                    onTrigger();
+                }
+            }
+        }, { passive: true });
     }
 
     // ==================== 1. X（Twitter）側処理 ====================
@@ -76,8 +144,8 @@
         window.__xBotRunning = true;
 
         const CFG_KEY = 'xbot_x_config_v1';
-        const defaultCfg = { enabled: true, username: '', hour: 22, minute: 0, second: 0 };
-        let cfg = { ...defaultCfg, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') };
+        const defaultCfg = { enabled: true, username: '', hour: 22, minute: 0, second: 0, hideBadge: false };
+        let cfg = loadJson(CFG_KEY, defaultCfg);
 
         function openXSettings() {
             if (document.getElementById('xbot-modal-bg')) return;
@@ -87,7 +155,7 @@
                 <div id="xbot-modal">
                     <h3>⚙️ X 自動オープン設定</h3>
                     <label>狙うアカウントのID（@なし）</label>
-                    <input type="text" id="xb-user" placeholder="例: noroshi_staff" value="${cfg.username}">
+                    <input type="text" id="xb-user" placeholder="例: noroshi_staff" value="${escapeAttr(cfg.username)}">
                     <label>狙う時刻（24時間表記：時 / 分 / 秒）</label>
                     <div class="xbot-time-row">
                         <input type="number" id="xb-hour" min="0" max="23" value="${cfg.hour}">
@@ -100,6 +168,11 @@
                         <input type="checkbox" id="xb-en" ${cfg.enabled ? 'checked' : ''}>
                         <span>自動監視を有効にする</span>
                     </label>
+                    <label class="xbot-toggle">
+                        <input type="checkbox" id="xb-hide" ${cfg.hideBadge ? 'checked' : ''}>
+                        <span>普段は右上のボタンを隠す（動作中のみ表示）</span>
+                    </label>
+                    <p class="xbot-hint">※ボタンを隠したあとに設定を開くには、画面の右上隅を素早く3回タップしてください。</p>
                     <div class="xbot-btns">
                         <button class="xbot-cancel" id="xb-cancel">閉じる</button>
                         <button class="xbot-save" id="xb-save">保存して反映</button>
@@ -116,7 +189,8 @@
                     username: newUser,
                     hour: Math.min(23, Math.max(0, parseInt(document.getElementById('xb-hour').value || '0', 10))),
                     minute: Math.min(59, Math.max(0, parseInt(document.getElementById('xb-min').value || '0', 10))),
-                    second: Math.min(59, Math.max(0, parseInt(document.getElementById('xb-sec').value || '0', 10)))
+                    second: Math.min(59, Math.max(0, parseInt(document.getElementById('xb-sec').value || '0', 10))),
+                    hideBadge: document.getElementById('xb-hide').checked
                 };
                 localStorage.setItem(CFG_KEY, JSON.stringify(newCfg));
                 bg.remove();
@@ -128,13 +202,17 @@
             };
         }
 
+        setupCornerTrigger(openXSettings);
+
         const cleanUser = (cfg.username || '').trim().replace(/^@+/, '');
         const currentPath = window.location.pathname.replace(/\/$/, '').toLowerCase();
 
-        // 未設定、OFF、または別アカウントの画面では邪魔にならない設定ボタンのみ表示
+        // 未設定、OFF、または別アカウントの画面
         if (!cfg.enabled || !cleanUser || currentPath !== `/${cleanUser.toLowerCase()}`) {
-            const label = !cleanUser ? '⚙️ Bot未設定' : (!cfg.enabled ? '⚙️ Bot OFF' : '⚙️ Bot設定');
-            createBadge(label, 'rgba(30, 41, 59, 0.75)', openXSettings);
+            if (!cfg.hideBadge) {
+                const label = !cleanUser ? '⚙️ Bot未設定' : (!cfg.enabled ? '⚙️ Bot OFF' : '⚙️ Bot設定');
+                createBadge(label, 'rgba(30, 41, 59, 0.75)', openXSettings);
+            }
             return;
         }
 
@@ -216,6 +294,17 @@
             });
             observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
 
+            const finishMonitor = () => {
+                clearInterval(monitorTimer);
+                observer.disconnect();
+                if (cfg.hideBadge) {
+                    const b = document.getElementById('xbot-badge');
+                    if (b) b.remove();
+                } else {
+                    createBadge(`終了 [${targetLabel}] ⚙️`, '#6b7280', openXSettings);
+                }
+            };
+
             const monitorTimer = setInterval(() => {
                 if (tryJump()) {
                     clearInterval(monitorTimer);
@@ -240,9 +329,7 @@
                             createBadge('未反映→再更新...', '#ea580c', openXSettings);
                             window.location.reload();
                         } else {
-                            clearInterval(monitorTimer);
-                            observer.disconnect();
-                            createBadge(`終了 [${targetLabel}] ⚙️`, '#6b7280', openXSettings);
+                            finishMonitor();
                         }
                     }, 120);
                 }
@@ -253,9 +340,7 @@
                     if (Date.now() - targetMs <= ACTIVE_DURATION_MS) {
                         window.location.reload();
                     } else {
-                        clearInterval(monitorTimer);
-                        observer.disconnect();
-                        createBadge(`終了 [${targetLabel}] ⚙️`, '#6b7280', openXSettings);
+                        finishMonitor();
                     }
                 }
             }, 3000);
@@ -280,14 +365,16 @@
             return;
         }
 
-        createBadge(`時間外 [${targetLabel}] ⚙️`, '#6b7280', openXSettings);
+        if (!cfg.hideBadge) {
+            createBadge(`時間外 [${targetLabel}] ⚙️`, '#6b7280', openXSettings);
+        }
     }
 
     // ==================== 2. Googleフォーム側処理 ====================
     if (isForm) {
         const FORM_CFG_KEY = 'xbot_form_config_v1';
-        const defaultFormCfg = { enabled: true, optionText: '' };
-        let fCfg = { ...defaultFormCfg, ...JSON.parse(localStorage.getItem(FORM_CFG_KEY) || '{}') };
+        const defaultFormCfg = { enabled: true, optionText: '', hideBadge: false };
+        let fCfg = loadJson(FORM_CFG_KEY, defaultFormCfg);
 
         function openFormSettings() {
             if (document.getElementById('xbot-modal-bg')) return;
@@ -297,11 +384,16 @@
                 <div id="xbot-modal">
                     <h3>⚙️ フォーム自動選択設定</h3>
                     <label>1問目で自動選択する選択肢（完全または部分一致）</label>
-                    <input type="text" id="xb-opt" placeholder="例: 東京大学落語研究会" value="${fCfg.optionText}">
+                    <input type="text" id="xb-opt" placeholder="例: 東京大学落語研究会" value="${escapeAttr(fCfg.optionText)}">
                     <label class="xbot-toggle">
                         <input type="checkbox" id="xb-fen" ${fCfg.enabled ? 'checked' : ''}>
                         <span>自動選択を有効にする</span>
                     </label>
+                    <label class="xbot-toggle">
+                        <input type="checkbox" id="xb-fhide" ${fCfg.hideBadge ? 'checked' : ''}>
+                        <span>右上のボタンを非表示にする</span>
+                    </label>
+                    <p class="xbot-hint">※非表示にしたあとに設定を開くには、画面の右上隅を素早く3回タップしてください。</p>
                     <div class="xbot-btns">
                         <button class="xbot-cancel" id="xb-fcancel">閉じる</button>
                         <button class="xbot-save" id="xb-fsave">保存して反映</button>
@@ -314,7 +406,8 @@
             document.getElementById('xb-fsave').onclick = () => {
                 const newCfg = {
                     enabled: document.getElementById('xb-fen').checked,
-                    optionText: document.getElementById('xb-opt').value.trim()
+                    optionText: document.getElementById('xb-opt').value.trim(),
+                    hideBadge: document.getElementById('xb-fhide').checked
                 };
                 localStorage.setItem(FORM_CFG_KEY, JSON.stringify(newCfg));
                 bg.remove();
@@ -322,12 +415,18 @@
             };
         }
 
+        setupCornerTrigger(openFormSettings);
+
         if (!fCfg.enabled || !fCfg.optionText) {
-            createBadge(!fCfg.optionText ? '⚙️ 選択未設定' : '⚙️ 自動選択 OFF', 'rgba(30, 41, 59, 0.75)', openFormSettings);
+            if (!fCfg.hideBadge) {
+                createBadge(!fCfg.optionText ? '⚙️ 選択未設定' : '⚙️ 自動選択 OFF', 'rgba(30, 41, 59, 0.75)', openFormSettings);
+            }
             return;
         }
 
-        createBadge('選択待機中... ⚙️', '#2563eb', openFormSettings);
+        if (!fCfg.hideBadge) {
+            createBadge('選択待機中... ⚙️', '#2563eb', openFormSettings);
+        }
 
         let isSelected = false;
         let dropdownOpened = false;
@@ -343,6 +442,15 @@
             if (!userTouched) {
                 window.scrollTo(0, 0);
                 requestAnimationFrame(() => { if (!userTouched) window.scrollTo(0, 0); });
+            }
+        }
+
+        function markSelectedDone() {
+            isSelected = true;
+            resetScrollAndFocus();
+            setTimeout(resetScrollAndFocus, 50);
+            if (!fCfg.hideBadge) {
+                createBadge('選択完了 ⚙️', '#16a34a', openFormSettings);
             }
         }
 
@@ -364,10 +472,7 @@
                     const val = (c.getAttribute('data-value') || '') + ' ' + (c.innerText || c.getAttribute('aria-label') || '');
                     if (val.includes(fCfg.optionText)) {
                         if (c.getAttribute('aria-checked') === 'true') {
-                            isSelected = true;
-                            resetScrollAndFocus();
-                            setTimeout(resetScrollAndFocus, 50);
-                            createBadge('選択完了 ⚙️', '#16a34a', openFormSettings);
+                            markSelectedDone();
                             return true;
                         }
                         c.click();
@@ -381,10 +486,7 @@
             const listbox = targetBlock.querySelector('[role="listbox"]');
             if (listbox) {
                 if (listbox.innerText.includes(fCfg.optionText)) {
-                    isSelected = true;
-                    resetScrollAndFocus();
-                    setTimeout(resetScrollAndFocus, 50);
-                    createBadge('選択完了 ⚙️', '#16a34a', openFormSettings);
+                    markSelectedDone();
                     return true;
                 }
                 if (!dropdownOpened) {
@@ -395,10 +497,7 @@
                         for (const opt of document.querySelectorAll('[role="option"]')) {
                             if ((opt.getAttribute('data-value') || opt.innerText || '').includes(fCfg.optionText)) {
                                 opt.click();
-                                isSelected = true;
-                                resetScrollAndFocus();
-                                setTimeout(resetScrollAndFocus, 50);
-                                createBadge('選択完了 ⚙️', '#16a34a', openFormSettings);
+                                markSelectedDone();
                                 break;
                             }
                         }
